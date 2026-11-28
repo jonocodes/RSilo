@@ -83,6 +83,10 @@ webfingerRouter.get('/.well-known/webfinger', requireInstanceConfig(), async (c)
         properties: {
           'http://remotestorage.io/spec/version': PROTOCOL_VERSION,
           'http://tools.ietf.org/html/rfc6749#section-4.2': urls.authorize,
+          // Protocol §10.1: the PKCE code flow (consent.ts, oauth.ts), S256 only.
+          'http://tools.ietf.org/html/rfc6749#section-3.1': urls.authorize,
+          'http://tools.ietf.org/html/rfc6749#section-3.2': urls.token,
+          'http://tools.ietf.org/html/rfc7636': 'S256',
           // Byte ranges on GET (RFC 7233), see protocol/range.ts
           'http://tools.ietf.org/html/rfc7233': 'GET',
         }

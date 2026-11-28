@@ -37,7 +37,26 @@ describe('WebFinger endpoint', () => {
     const storageLink = json.links?.find((l: any) => l.rel === 'http://tools.ietf.org/id/draft-dejong-remotestorage');
     expect(storageLink).toBeDefined();
     expect(storageLink.href).toContain('/storage/alice');
-    expect(storageLink.type).toBe('draft-dejong-remotestorage-22');
+    expect(storageLink.type).toBe('draft-dejong-remotestorage-27');
+  });
+
+  // Protocol §10.1 (draft 26+): a server that supports PKCE advertises both
+  // OAuth endpoints and its code_challenge methods. RSilo accepts only S256.
+  it('WebFinger advertises draft 27 and the PKCE code flow', async () => {
+    const res = await app.request(
+      'http://localhost/.well-known/webfinger?resource=acct:alice@localhost:8787',
+      { method: 'GET' },
+      TEST_ENV
+    );
+
+    const json = await res.json<{ links: { rel: string; properties?: Record<string, string> }[] }>();
+    const properties = json.links.find((l) => l.rel === 'http://tools.ietf.org/id/draft-dejong-remotestorage')?.properties ?? {};
+    expect(properties['http://tools.ietf.org/html/rfc6749#section-3.1']).toBe('http://localhost:8787/account/oauth/authorize');
+    expect(properties['http://tools.ietf.org/html/rfc6749#section-3.2']).toBe('http://localhost:8787/oauth/alice/token');
+    expect(properties['http://tools.ietf.org/html/rfc7636']).toBe('S256');
+    expect(properties['http://remotestorage.io/spec/version']).toBe('draft-dejong-remotestorage-27');
+    // The implicit grant stays advertised for clients without PKCE.
+    expect(properties['http://tools.ietf.org/html/rfc6749#section-4.2']).toBe('http://localhost:8787/account/oauth/authorize');
   });
 
   it('WebFinger returns correct auth endpoint URL', async () => {

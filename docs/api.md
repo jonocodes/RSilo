@@ -120,7 +120,7 @@ curl "http://localhost:8787/debug/echo?path=/storage/alice/documents/note.txt&me
 6. App uses `Authorization: Bearer <access_token>` on storage requests
 7. When the access token expires, exchange the refresh token at `/oauth/:user/token` with `grant_type=refresh_token`
 
-Both `response_type=code` (authorization code) and `response_type=token` (implicit) are supported. remoteStorage.js uses implicit, which returns the access token in the redirect fragment and has no refresh token. The code flow requires [PKCE](https://datatracker.ietf.org/doc/html/rfc7636) with `code_challenge_method=S256`, as OAuth 2.1 does for public clients. Without it the consent page answers `400`, and the token endpoint refuses a missing or wrong `code_verifier` with `invalid_grant`. A code is single-use: any attempt to redeem it spends it, even a failed one.
+Both `response_type=code` (authorization code) and `response_type=token` (implicit) are supported. Implicit returns the access token in the redirect fragment and has no refresh token; released remoteStorage.js (2.0.0-beta.10 and earlier) uses it. WebFinger advertises the code flow (protocol §10.1, see [Discovery](#discovery)), and clients that see it, such as remoteStorage.js after beta.10, use PKCE instead. The code flow requires [PKCE](https://datatracker.ietf.org/doc/html/rfc7636) with `code_challenge_method=S256`, as OAuth 2.1 does for public clients. Without it the consent page answers `400`, and the token endpoint refuses a missing or wrong `code_verifier` with `invalid_grant`. A code is single-use: any attempt to redeem it spends it, even a failed one.
 
 A `scope` is space-separated `<module>:r` or `<module>:rw` items (see [Storage scopes](#storage-scopes)). Anything else, including a bare `*`, sends the app back to its `redirect_uri` with `error=invalid_scope`; nothing is granted.
 
@@ -159,6 +159,17 @@ WebFinger (`/.well-known/webfinger`, `/webfinger/jrd`, `/webfinger/xrd`) accepts
 curl 'http://localhost:8787/.well-known/webfinger?resource=acct:alice@localhost:8787'
 curl 'http://localhost:8787/.well-known/webfinger?resource=http://localhost:8787/'
 ```
+
+The remoteStorage link advertises `draft-dejong-remotestorage-27` and these properties:
+
+| Property | Value |
+| --- | --- |
+| `http://remotestorage.io/spec/version` | `draft-dejong-remotestorage-27` |
+| `http://tools.ietf.org/html/rfc6749#section-4.2` | the consent page, for the implicit flow |
+| `http://tools.ietf.org/html/rfc6749#section-3.1` | the consent page, for the PKCE code flow (§10.1) |
+| `http://tools.ietf.org/html/rfc6749#section-3.2` | the token endpoint, `/oauth/:user/token` |
+| `http://tools.ietf.org/html/rfc7636` | `S256`, the only PKCE method accepted |
+| `http://tools.ietf.org/html/rfc7233` | `GET` (byte ranges) |
 
 Access tokens are **opaque bearer tokens**: 256-bit random base64url strings, each recorded as a row in the D1 `oauth_tokens` table. Rows hold only the base64url SHA-256 hash of each access token, refresh token and authorization code, so a copy of the database contains nothing an app could present. A token is valid exactly while its unexpired row exists, so revoking an app (deleting its row) takes effect on the very next request. Self-contained signed tokens are never accepted, in production or in local-development mode ([ADR-0003](adr/0003-opaque-bearer-tokens-only.md)).
 
@@ -200,8 +211,10 @@ curl -X PUT http://localhost:8787/storage/alice/public/documents/shared.txt \
 
 # Read without auth
 curl http://localhost:8787/storage/alice/public/documents/shared.txt
-# → Cache-Control: no-cache
+# → Cache-Control: no-cache, public
 ```
+
+Successful `GET` and `HEAD` responses (and `304`s) carry `Cache-Control: no-cache`, and in Public folders (anything under `public/`) `Cache-Control: no-cache, public` (protocol §6, draft 26+). `no-cache` makes every cache revalidate with the server, so `public` never lets a cache serve a stale or unauthorized copy. Responses send no `Content-Encoding`: documents are served as stored.
 
 ### Item names
 

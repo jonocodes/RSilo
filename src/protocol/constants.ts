@@ -1,5 +1,5 @@
 // RemoteStorage protocol version
-export const PROTOCOL_VERSION = 'draft-dejong-remotestorage-22';
+export const PROTOCOL_VERSION = 'draft-dejong-remotestorage-27';
 
 // RemoteStorage folder listing MIME type
 export const FOLDER_MIME_TYPE = 'application/ld+json; charset=utf-8';
