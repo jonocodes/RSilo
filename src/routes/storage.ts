@@ -141,6 +141,8 @@ async function handleStorageGet(c: Context, username: string, fullPath: string):
     return handleFolderGet(c, storage, username, path);
   }
 
+  const cache = cacheControl(path);
+
   // HEAD, a conditional GET and a range are answered from metadata first,
   // without downloading the body. A conditional GET whose ETag no longer
   // matches then takes a second call, the GET below; a range needs the size.
@@ -151,15 +153,15 @@ async function handleStorageGet(c: Context, username: string, fullPath: string):
     if (!metadata) return c.text('Not Found', 404);
     const etag = normalizeETag(metadata.etag) || '';
     if (ifNoneMatchIncludes(c, etag)) {
-      return new Response(null, { status: 304, headers: { 'ETag': etag, 'Cache-Control': 'no-cache' } });
+      return notModified(etag, cache);
     }
-    if (isHead) return new Response(null, { status: 200, headers: documentHeaders(metadata) });
+    if (isHead) return new Response(null, { status: 200, headers: documentHeaders(metadata, cache) });
     if (rangeHeader) {
       const range = parseRange(rangeHeader, metadata.contentLength);
       if (range === 'unsatisfiable') {
         return c.text('Range Not Satisfiable', 416, { 'Content-Range': `bytes */${metadata.contentLength}` });
       }
-      if (range) return serveRange(c, storage, key, range, metadata.contentLength);
+      if (range) return serveRange(c, storage, key, range, metadata.contentLength, cache);
     }
   }
 
@@ -167,11 +169,11 @@ async function handleStorageGet(c: Context, username: string, fullPath: string):
   if (!result) {
     return c.text('Not Found', 404);
   }
-  return new Response(result.body, { status: 200, headers: documentHeaders(result.metadata) });
+  return new Response(result.body, { status: 200, headers: documentHeaders(result.metadata, cache) });
 }
 
 // A single byte range of a document of `size` bytes (protocol/range.ts).
-async function serveRange(c: Context, storage: StorageInterface, key: string, range: ByteRange, size: number): Promise<Response> {
+async function serveRange(c: Context, storage: StorageInterface, key: string, range: ByteRange, size: number, cache: string): Promise<Response> {
   const result = await storage.get(key, { range });
   if (!result) return c.text('Not Found', 404);
   let body = result.body;
@@ -182,20 +184,28 @@ async function serveRange(c: Context, storage: StorageInterface, key: string, ra
   return new Response(body, {
     status: 206,
     headers: {
-      ...documentHeaders(result.metadata),
+      ...documentHeaders(result.metadata, cache),
       'Content-Length': range.length.toString(),
       'Content-Range': contentRange(range, size),
     },
   });
 }
 
-function documentHeaders(metadata: { contentType: string; contentLength: number; etag: string; lastModified?: string }): Record<string, string> {
+// Protocol §6: successful GETs carry `no-cache`, and in the `public/` subtree
+// `no-cache, public`. `no-cache` still makes every cache revalidate, so
+// `public` never lets one serve a stale or unauthorized copy.
+function cacheControl(path: string): string {
+  return path.startsWith('public/') ? 'no-cache, public' : 'no-cache';
+}
+
+// No Content-Encoding: documents are stored and served as-is, and RFC 9110
+// §8.4 says `identity` is never sent as a coding.
+function documentHeaders(metadata: { contentType: string; contentLength: number; etag: string; lastModified?: string }, cache: string): Record<string, string> {
   return {
     'Content-Type': metadata.contentType,
     'Content-Length': metadata.contentLength.toString(),
     'ETag': normalizeETag(metadata.etag) || '',
-    'Cache-Control': 'no-cache',
-    'Content-Encoding': 'identity',
+    'Cache-Control': cache,
     'Last-Modified': httpDate(metadata.lastModified),
     'Accept-Ranges': 'bytes',
     ...DOCUMENT_HEADERS,
@@ -226,14 +236,15 @@ function ifNoneMatchIncludes(c: Context, etag: string): boolean {
 async function handleFolderGet(c: Context, storage: StorageInterface, username: string, path: string): Promise<Response> {
   const folderPath = path === '' || path.endsWith('/') ? path : path + '/';
   const folderKey = buildKey(username, folderPath);
+  const cache = cacheControl(folderPath);
 
   // Storage auth already requires the DB; a cache failure only costs a listing.
   const db: FolderEtagDatabase | undefined = c.env?.DB;
   const cached = db ? await readFolderEtag(db, username, folderPath).catch(logCacheFailure) : undefined;
   if (cached?.etag) {
     const etag = `"${cached.etag}"`;
-    if (ifNoneMatchIncludes(c, etag)) return notModified(etag);
-    if (c.req.method === 'HEAD') return new Response(null, { status: 200, headers: folderHeaders(etag) });
+    if (ifNoneMatchIncludes(c, etag)) return notModified(etag, cache);
+    if (c.req.method === 'HEAD') return new Response(null, { status: 200, headers: folderHeaders(etag, cache) });
   }
 
   const { objects } = await storage.list(folderKey);
@@ -277,20 +288,19 @@ async function handleFolderGet(c: Context, storage: StorageInterface, username: 
   const etag = `"${version}"`;
   if (db && cached) await storeFolderEtag(db, username, folderPath, cached.version, version).catch(logCacheFailure);
 
-  if (ifNoneMatchIncludes(c, etag)) return notModified(etag);
-  return new Response(folderJson, { status: 200, headers: folderHeaders(etag) });
+  if (ifNoneMatchIncludes(c, etag)) return notModified(etag, cache);
+  return new Response(folderJson, { status: 200, headers: folderHeaders(etag, cache) });
 }
 
-function notModified(etag: string): Response {
-  return new Response(null, { status: 304, headers: { 'ETag': etag, 'Cache-Control': 'no-cache' } });
+function notModified(etag: string, cache: string): Response {
+  return new Response(null, { status: 304, headers: { 'ETag': etag, 'Cache-Control': cache } });
 }
 
-function folderHeaders(etag: string): Record<string, string> {
+function folderHeaders(etag: string, cache: string): Record<string, string> {
   return {
     'Content-Type': FOLDER_MIME_TYPE,
     'ETag': etag,
-    'Cache-Control': 'no-cache',
-    'Content-Encoding': 'identity',
+    'Cache-Control': cache,
   };
 }
 

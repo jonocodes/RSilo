@@ -377,6 +377,94 @@ describe('Response Headers', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-cache');
   });
 
+  // Protocol §6 (draft 27): every successful GET outside `public/` carries
+  // `no-cache`; inside it, `no-cache, public`.
+  describe('Cache-Control: no-cache, public in the public subtree', () => {
+    async function setup() {
+      const storage = new MemoryStorage();
+      storage.seed('users/alice/storage/public/documents/shared.txt', 'hello world');
+      storage.seed('users/alice/storage/documents/public/not-public.txt', 'private');
+      const env = createTestEnv(storage);
+      const app = createServer(env);
+      const token = seedToken(env, 'alice', 'documents:rw');
+      const request = (path: string, init: RequestInit = {}) =>
+        app.request(`http://localhost/storage/alice/${path}`, init, env);
+      return { request, token };
+    }
+
+    it('on an anonymous GET of a public document', async () => {
+      const { request } = await setup();
+      const res = await request('public/documents/shared.txt');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('no-cache, public');
+    });
+
+    it('on an anonymous HEAD of a public document', async () => {
+      const { request } = await setup();
+      const res = await request('public/documents/shared.txt', { method: 'HEAD' });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('no-cache, public');
+    });
+
+    it('on a 304 for a public document', async () => {
+      const { request } = await setup();
+      const first = await request('public/documents/shared.txt');
+      const res = await request('public/documents/shared.txt', {
+        headers: { 'If-None-Match': first.headers.get('ETag')! },
+      });
+      expect(res.status).toBe(304);
+      expect(res.headers.get('Cache-Control')).toBe('no-cache, public');
+    });
+
+    it('on a byte range of a public document', async () => {
+      const { request } = await setup();
+      const res = await request('public/documents/shared.txt', { headers: { Range: 'bytes=0-4' } });
+      expect(res.status).toBe(206);
+      expect(res.headers.get('Cache-Control')).toBe('no-cache, public');
+    });
+
+    it('on a public folder listing and its 304', async () => {
+      const { request, token } = await setup();
+      const auth = { Authorization: `Bearer ${token}` };
+      const res = await request('public/documents/', { headers: auth });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('no-cache, public');
+
+      const again = await request('public/documents/', {
+        headers: { ...auth, 'If-None-Match': res.headers.get('ETag')! },
+      });
+      expect(again.status).toBe(304);
+      expect(again.headers.get('Cache-Control')).toBe('no-cache, public');
+    });
+
+    it('not on a folder named public below a module', async () => {
+      const { request, token } = await setup();
+      const res = await request('documents/public/not-public.txt', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('no-cache');
+    });
+  });
+
+  // RFC 9110 §8.4: `identity` is never sent as a content coding.
+  it('sends no Content-Encoding on documents or folder listings', async () => {
+    const storage = new MemoryStorage();
+    storage.seed('users/alice/storage/documents/test.txt', 'hello');
+    const env = createTestEnv(storage);
+    const app = createServer(env);
+    const token = seedToken(env, 'alice');
+    const auth = { Authorization: `Bearer ${token}` };
+
+    for (const path of ['documents/test.txt', 'documents/']) {
+      for (const method of ['GET', 'HEAD']) {
+        const res = await app.request(`http://localhost/storage/alice/${path}`, { method, headers: auth }, env);
+        expect(res.status, `${method} ${path}`).toBe(200);
+        expect(res.headers.get('Content-Encoding'), `${method} ${path}`).toBeNull();
+      }
+    }
+  });
+
   it('exposes ETag in Access-Control-Expose-Headers', async () => {
     const storage = new MemoryStorage();
     storage.seed('users/alice/storage/documents/test.txt', 'hello');

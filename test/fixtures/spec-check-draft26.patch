@@ -1,0 +1,32 @@
+diff --git a/generate.js b/generate.js
+index 49985cc..57b248b 100644
+--- a/generate.js
++++ b/generate.js
+@@ -7,7 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
+ 
+ export const generate = ({ describe, it, expect, State }) => {
+ 
+-const _checkHeaders = ({ res, item }) => {
++const _checkHeaders = ({ res, item, isPublic = false }) => {
+ 	if (!State.spec_version)
+ 		throw new Error('State.spec_version not set');
+ 
+@@ -17,8 +17,9 @@ const _checkHeaders = ({ res, item }) => {
+ 	if (State.spec_version <= 5)
+ 		expect(res.headers.get('Expires')).to.equal('0');
+ 
++	// draft 26: the public subtree gets 'no-cache, public'
+ 	if (State.spec_version >= 6)
+-		expect(res.headers.get('Cache-control')).to.equal('no-cache');
++		expect(res.headers.get('Cache-control')).to.equal(isPublic && State.spec_version >= 26 ? 'no-cache, public' : 'no-cache');
+ 	
+ 	if (State.spec_version >= 11) {
+ 		expect(res.headers.get('Last-Modified')).to.satisfy(util.validDate);
+@@ -686,6 +687,7 @@ describe('public folder', () => {
+ 					res,
+ 					item,
+ 					State,
++					isPublic: true,
+ 				});
+ 
+ 				expect(await res.text()).to.equal(method === 'HEAD' ? '' : JSON.stringify(item));

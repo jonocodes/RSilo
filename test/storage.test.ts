@@ -741,7 +741,7 @@ describe('Public storage', () => {
 
     expect(getRes.status).toBe(200);
     expect(await getRes.text()).toBe('public content');
-    expect(getRes.headers.get('Cache-Control')).toBe('no-cache');
+    expect(getRes.headers.get('Cache-Control')).toBe('no-cache, public');
   });
 
   it('GET public folder without auth returns 401', async () => {
