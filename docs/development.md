@@ -135,6 +135,8 @@ Every test that touches the database runs the real SQL that production runs: the
 
 `test/cloudflare-access-live.test.ts` runs the Cloudflare Access part of `bun run setup` against the real Cloudflare API: it creates, re-checks, updates and deletes one Access app for a throwaway `workers.dev` host. It is skipped unless `RSILO_ACCESS_LIVE_TOKEN` is set (the file header shows how to run it); CI does not run it.
 
+`test/e2e/remotestoragejs-live.test.ts` runs a real remoteStorage.js build in Chromium against the offline server. Discovery picks the PKCE code flow, the Owner approves on the consent page, the app stores and reads a file, and an expired access token is renewed with the refresh token. It is skipped unless `RSILO_RSJS_BUNDLE` points at a built `remotestorage.js` (the file header shows how to build one); CI does not run it. PKCE needs remoteStorage.js after 2.0.0-beta.10; older builds use the implicit flow, and the test fails on its first check.
+
 ## Releasing
 
 1. On a branch, set `version` in `package.json` and add its entry at the top of [CHANGELOG.md](../CHANGELOG.md); merge it to `main`.
