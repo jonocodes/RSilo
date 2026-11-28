@@ -377,9 +377,9 @@ describe('Response Headers', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-cache');
   });
 
-  // Protocol §6 (draft 27): every successful GET outside `public/` carries
-  // `no-cache`; inside it, `no-cache, public`.
-  describe('Cache-Control: no-cache, public in the public subtree', () => {
+  // Protocol §6 (draft 26+): every successful GET outside `public/` carries
+  // `no-cache`; in Public folders, `no-cache, public`.
+  describe('Cache-Control: no-cache, public in Public folders', () => {
     async function setup() {
       const storage = new MemoryStorage();
       storage.seed('users/alice/storage/public/documents/shared.txt', 'hello world');

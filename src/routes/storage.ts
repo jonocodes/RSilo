@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { storageAuth } from '../middleware/auth';
+import { isInPublicFolder } from '../services/auth';
 import { requireAccountRow, requireInstanceConfig } from '../middleware/instance';
 import { buildKey, getStorage } from '../services/r2';
 import { FOLDER_MIME_TYPE, normalizeETag, stripQuotes, createEmptyFolder, type FolderItem } from '../protocol/constants';
@@ -191,11 +192,11 @@ async function serveRange(c: Context, storage: StorageInterface, key: string, ra
   });
 }
 
-// Protocol §6: successful GETs carry `no-cache`, and in the `public/` subtree
-// `no-cache, public`. `no-cache` still makes every cache revalidate, so
+// Protocol §6 (draft 26+): successful GETs carry `no-cache`, and in Public
+// folders (anything under `public/`) `no-cache, public`. `no-cache` still makes every cache revalidate, so
 // `public` never lets one serve a stale or unauthorized copy.
 function cacheControl(path: string): string {
-  return path.startsWith('public/') ? 'no-cache, public' : 'no-cache';
+  return isInPublicFolder(path) ? 'no-cache, public' : 'no-cache';
 }
 
 // No Content-Encoding: documents are stored and served as-is, and RFC 9110

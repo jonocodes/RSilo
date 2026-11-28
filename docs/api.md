@@ -214,7 +214,7 @@ curl http://localhost:8787/storage/alice/public/documents/shared.txt
 # → Cache-Control: no-cache, public
 ```
 
-Successful `GET` and `HEAD` responses (and `304`s) carry `Cache-Control: no-cache`, and in the `public/` subtree `Cache-Control: no-cache, public` (protocol §6). `no-cache` makes every cache revalidate with the server, so `public` never lets a cache serve a stale or unauthorized copy. Responses send no `Content-Encoding`: documents are served as stored.
+Successful `GET` and `HEAD` responses (and `304`s) carry `Cache-Control: no-cache`, and in Public folders (anything under `public/`) `Cache-Control: no-cache, public` (protocol §6, draft 26+). `no-cache` makes every cache revalidate with the server, so `public` never lets a cache serve a stale or unauthorized copy. Responses send no `Content-Encoding`: documents are served as stored.
 
 ### Item names
 

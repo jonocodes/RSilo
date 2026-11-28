@@ -101,7 +101,7 @@ jobs:
           cd /tmp/spec-check
           git checkout e969675a41c8bbffa35dc8d8c0eea0e82846695b
           # spec-check predates draft 26, which requires 'Cache-Control: no-cache,
-          # public' in the public subtree (#69). Drop once upstream has the fix.
+          # public' in Public folders (#69). Drop once upstream has the fix.
           git apply "$GITHUB_WORKSPACE/test/fixtures/spec-check-draft26.patch"
           npm install --no-audit --no-fund
 

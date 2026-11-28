@@ -78,9 +78,14 @@ export function grants(tokenScopes: string, module: string, access: Access): boo
     && (scope.access === 'rw' || scope.access === access));
 }
 
+/** A path under public/: `public/` itself and every Public folder below it. */
+export function isInPublicFolder(path: string): boolean {
+  return path.startsWith('public/');
+}
+
 /** A document (not a folder) under public/: readable without a token. */
 export function isPublicDocument(path: string): boolean {
-  return path.startsWith('public/') && !path.endsWith('/');
+  return isInPublicFolder(path) && !path.endsWith('/');
 }
 
 /** Why a storage request is refused: no valid token (401), or not for this token (403). */
