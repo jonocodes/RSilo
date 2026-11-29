@@ -92,6 +92,21 @@ const wrangler: Wrangler = (cliArgs, capture = false) => {
 const configProblem = devModeProblem(readVars(deployToml)) ?? rateLimiterProblem(deployToml);
 if (configProblem) fail(configProblem);
 
+// Tag the Worker Version with the commit it was built from, so /health and the
+// page footers can say what is live (services/build-info.ts). Workers Builds
+// names the commit; a local deploy asks git, and marks uncommitted changes.
+function commitTag(): string | undefined {
+  if (process.env.WORKERS_CI_COMMIT_SHA) return process.env.WORKERS_CI_COMMIT_SHA;
+  const git = (...gitArgs: string[]) => spawnSync('git', gitArgs, { cwd: ROOT, encoding: 'utf8' });
+  const head = git('rev-parse', 'HEAD');
+  if (head.status !== 0) return undefined;
+  const dirty = git('status', '--porcelain', '--untracked-files=no').stdout.trim() !== '';
+  return `${head.stdout.trim()}${dirty ? '-dirty' : ''}`;
+}
+
 const problem = prepareRelease(wrangler, args, { bundle: !migrateOnly });
 if (problem) fail(problem);
-if (!migrateOnly && wrangler(['deploy', '--keep-vars', ...args]).status !== 0) fail('Deploy failed.');
+if (!migrateOnly) {
+  const tag = commitTag();
+  if (wrangler(['deploy', '--keep-vars', ...(tag ? ['--tag', tag] : []), ...args]).status !== 0) fail('Deploy failed.');
+}

@@ -140,6 +140,15 @@ If `wrangler.prod.toml` is missing, it looks your D1 database up by name and wri
 
 Each deploy first bundles the Worker without uploading it (`wrangler deploy --dry-run`), so a build error stops it before the database changes. It then applies pending D1 migrations, and stops without deploying if they were not applied (for example when you answer "no" at wrangler's prompt). It refuses a config that sets `RSILO_DEV_MODE=true`, and one that lacks any of the `[[ratelimits]]` bindings in `wrangler.toml` (production answers `503` without them): a `wrangler.prod.toml` written before a release added a limiter is fixed by re-running `bun run setup`.
 
+Each deploy also tags the new Worker Version with the commit it was built from: the one Workers Builds names, or your checkout's `HEAD`, marked `-dirty` when tracked files have uncommitted changes. The footer of the home page and of `/account` then shows the release and that commit, and `/health` reports them with the deploy time, so you can check what is live:
+
+```bash
+curl -s https://<your-worker>/health
+# {"status":"ok","version":"0.4.1","commit":"45dc044","deployedAt":"2026-11-29T05:27:59.000Z"}
+```
+
+A bare `wrangler deploy` leaves the tag out, so only the release shows.
+
 ### Rolling back a bad release
 
 Before it applies migrations, `bun run deploy` prints the commands that undo the release, with the D1 Time Travel bookmark of that moment. Workers Builds prints them in the build log; run them from a checkout after `wrangler login`.

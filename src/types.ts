@@ -1,5 +1,5 @@
 import type { Context as HonoContext, Next as HonoNext } from 'hono';
-import type { R2Bucket, RateLimit } from '@cloudflare/workers-types/2023-07-01';
+import type { R2Bucket, RateLimit, WorkerVersionMetadata } from '@cloudflare/workers-types/2023-07-01';
 import type { InstanceConfig } from './config';
 
 export interface AppEnv {
@@ -13,6 +13,8 @@ export interface AppEnv {
   STORAGE_LIMITER?: RateLimit;
   PUBLIC_LIMITER?: RateLimit;
   TOKEN_LIMITER?: RateLimit;
+  /** Which Worker Version is running; its tag is the commit `bun run deploy` built (services/build-info.ts). */
+  CF_VERSION_METADATA?: WorkerVersionMetadata;
   RSILO_DEV_MODE?: string;
   /** Dev mode only: email of the local dev identity. Defaults to OWNER_EMAIL. */
   RSILO_DEV_EMAIL?: string;

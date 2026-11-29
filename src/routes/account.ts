@@ -12,6 +12,7 @@ import { requireAccountRow } from '../middleware/instance';
 import { requireOwner, requireSameOrigin } from '../middleware/owner';
 import { consentRouter } from './consent';
 import { setupAccess } from './access-setup';
+import { buildInfo, buildLabel } from '../services/build-info';
 import type { Context, HonoEnv, StorageInterface } from '../types';
 
 export const accountRouter = new Hono<HonoEnv>();
@@ -167,9 +168,13 @@ input[type=file] { font-size: 0.875rem; }
 .quota-form { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
 .quota-form input { padding: .35rem .6rem; border: 1px solid #ddd; border-radius: 4px; font-size: .875rem; width: 110px; }
 .muted { color: #777; font-size: 0.8rem; }
+footer.build { max-width: 960px; margin: 0 auto; padding: 0 1.5rem 1.5rem; color: #999; font-size: 0.75rem; }
 `;
 
-function renderPage(title: string, ownerEmail: string, body: string, activePage = 'files'): string {
+function renderPage(c: Context, title: string, body: string, activePage = 'files'): string {
+  const ownerEmail = c.get('ownerEmail');
+  const build = buildInfo(c.env);
+  const deployed = build.deployedAt ? ` title="Deployed ${escapeHtml(build.deployedAt)}"` : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -189,6 +194,7 @@ function renderPage(title: string, ownerEmail: string, body: string, activePage 
     <nav><a href="/cdn-cgi/access/logout" title="Ends your RSilo sign-in (the Cloudflare Access session), not your email or identity-provider login">Sign out</a></nav>
   </header>
   ${body}
+  <footer class="build"${deployed}>RSilo ${escapeHtml(buildLabel(build))}</footer>
   <script src="/account/client.js" defer></script>
 </body>
 </html>`;
@@ -341,7 +347,7 @@ accountRouter.get('/', async (c) => {
     </div>
   </div>`;
 
-  return new Response(renderPage('Dashboard', c.get('ownerEmail'), body, 'dashboard'), {
+  return new Response(renderPage(c, 'Dashboard', body, 'dashboard'), {
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
 });
@@ -433,7 +439,7 @@ accountRouter.get('/browse', async (c) => {
     </div>
   </div>`;
 
-  return new Response(renderPage('Files', c.get('ownerEmail'), body), {
+  return new Response(renderPage(c, 'Files', body), {
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
 });
@@ -495,7 +501,7 @@ accountRouter.get('/browse/*', async (c) => {
     </div>
   </div>`;
 
-  return new Response(renderPage(browsePath || 'Files', c.get('ownerEmail'), body), {
+  return new Response(renderPage(c, browsePath || 'Files', body), {
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
 });
@@ -586,7 +592,7 @@ accountRouter.get('/view/*', async (c) => {
     </div>
   </div>`;
 
-  return new Response(renderPage(filename, c.get('ownerEmail'), body), {
+  return new Response(renderPage(c, filename, body), {
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
 });

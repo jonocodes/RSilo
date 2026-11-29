@@ -35,6 +35,11 @@ name = "TOKEN_LIMITER"
 namespace_id = "1004"
 simple = { limit = 20, period = 60 }
 
+# Which Worker Version is running. `bun run deploy` tags each version with its
+# commit, and /health and the page footers show it (src/services/build-info.ts).
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
 [observability]
 enabled = true
 
