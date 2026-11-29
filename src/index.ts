@@ -3,6 +3,7 @@ import { corsMiddleware } from './middleware/cors';
 import { mountRoutes } from './routes/mount';
 import { mountDocs } from './routes/docs';
 import { rawRequestPath } from './protocol/item-path';
+import { buildInfo } from './services/build-info';
 import type { HonoEnv } from './types';
 export { buildKey, R2Storage } from './services/r2';
 export type { AppEnv } from './types';
@@ -14,7 +15,7 @@ app.use('*', corsMiddleware());
 
 mountRoutes(app);
 
-app.get('/health', (c) => c.json({ status: 'ok' }));
+app.get('/health', (c) => c.json({ status: 'ok', ...buildInfo(c.env) }));
 
 mountDocs(app);
 

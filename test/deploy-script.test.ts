@@ -147,6 +147,51 @@ describe('bun run deploy with a local wrangler.prod.toml', () => {
   });
 });
 
+describe('bun run deploy tags the Worker Version with its commit', () => {
+  const SHA = '45dc044f3a1b2c3d4e5f60718293a4b5c6d7e8f9';
+  const git = (...args: string[]) => {
+    const res = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, encoding: 'utf8' });
+    expect(res.status, res.stderr).toBe(0);
+    return res.stdout.trim();
+  };
+
+  it('on Workers Builds, with the commit it names', () => {
+    withProdConfig();
+    const res = deploy({ WORKERS_CI: '1', WORKERS_CI_COMMIT_SHA: SHA });
+    expect(res.status, res.out).toBe(0);
+    expect(deploys()).toEqual([expect.stringContaining(`--tag ${SHA}`)]);
+  });
+
+  it('from a clean checkout, with HEAD', () => {
+    withProdConfig();
+    git('init', '-q');
+    git('add', 'wrangler.toml');
+    git('commit', '-qm', 'init');
+    const head = git('rev-parse', 'HEAD');
+    const res = deploy();
+    expect(res.status, res.out).toBe(0);
+    expect(deploys()).toEqual([expect.stringContaining(`--tag ${head} `)]);
+  });
+
+  it('from a checkout with uncommitted changes, marked -dirty', () => {
+    withProdConfig();
+    git('init', '-q');
+    git('add', 'wrangler.toml');
+    git('commit', '-qm', 'init');
+    writeFileSync(join(dir, 'wrangler.toml'), `${read('wrangler.toml')}\n# edited\n`);
+    const res = deploy();
+    expect(res.status, res.out).toBe(0);
+    expect(deploys()).toEqual([expect.stringContaining(`--tag ${git('rev-parse', 'HEAD')}-dirty`)]);
+  });
+
+  it('without a tag outside git', () => {
+    withProdConfig();
+    const res = deploy();
+    expect(res.status, res.out).toBe(0);
+    expect(deploys()[0]).not.toContain('--tag');
+  });
+});
+
 describe('bun run deploy safety', () => {
   it('bundles, prints how to restore D1, migrates, then deploys, in that order', () => {
     withProdConfig();

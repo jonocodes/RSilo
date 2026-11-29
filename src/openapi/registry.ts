@@ -38,6 +38,8 @@ export const ROUTE_METADATA: Record<string, OperationMeta> = {
   'GET /health': {
     summary: 'Liveness check',
     tags: ['Meta'],
+    description: 'Also reports what is running: `version` (the release), `commit` (short SHA the deploy was built from, '
+      + 'or null) and `deployedAt` (when this Worker Version was uploaded, or null).',
   },
 
   'GET /.well-known/host-meta': {

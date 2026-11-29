@@ -2,11 +2,14 @@ import { Hono } from 'hono';
 import { PROTOCOL_VERSION } from '../protocol/constants';
 import { requireInstanceConfig } from '../middleware/instance';
 import { accountUrls, isAccountResource } from '../services/discovery';
+import { buildInfo, buildLabel } from '../services/build-info';
 import type { Context, HonoEnv } from '../types';
 
 export const webfingerRouter = new Hono<HonoEnv>();
 
 webfingerRouter.get('/', (c) => {
+  // buildLabel is version digits and a hex SHA (services/build-info.ts): nothing to escape.
+  const build = buildLabel(buildInfo(c.env));
   return c.html(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,6 +24,7 @@ webfingerRouter.get('/', (c) => {
     a { color: #0066cc; }
     .tagline { color: #666; margin-top: -0.5rem; }
     nav a { margin-right: 1rem; }
+    footer { color: #999; font-size: 0.8rem; margin-top: 2rem; }
   </style>
 </head>
 <body>
@@ -38,6 +42,7 @@ webfingerRouter.get('/', (c) => {
   </div>
   <p>This server implements the <a href="https://remotestorage.io">RemoteStorage</a> protocol.</p>
   <p>See <a href="https://remotestorage.io/protocol.html">protocol specification</a> for details.</p>
+  <footer>RSilo ${build}</footer>
 </body>
 </html>`);
 });

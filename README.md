@@ -20,6 +20,7 @@ RemoteStorage is an open protocol for syncing app data across devices. A server 
 
 - **Your account area** at `/account` — a dashboard with your storage address, quota usage and setting, and the apps you have granted access (revocable), plus a file manager to browse, upload, download, view, edit, and delete files
 - **API reference** at `/api` — a generated page listing every endpoint the server exposes
+- **What's running** — the footer of the home page and `/account` shows the release and the commit it was deployed from (`RSilo v0.4.1 · 45dc044`); `/health` reports the same as JSON
 - **OAuth + WebFinger** so RemoteStorage apps can connect: the current protocol draft ([draft-dejong-remotestorage-27](https://datatracker.ietf.org/doc/draft-dejong-remotestorage/)), with the PKCE code flow advertised alongside the implicit flow
 - **Public sharing** through the `public` module
 - Everything fits inside Cloudflare's **free tier** (see [Running on the Cloudflare free tier](docs/self-hosting.md#running-on-the-cloudflare-free-tier))

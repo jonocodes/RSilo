@@ -2,6 +2,10 @@
 
 Notable changes to RSilo, newest first. Versions follow [semantic versioning](https://semver.org/); before 1.0 a minor version may change configuration or require a migration, and its entry says so.
 
+## Unreleased
+
+- Shows what is running. The footer of the home page and of every `/account` page names the release and the commit it was deployed from (`RSilo v0.4.1 · 45dc044`, with the deploy time on hover), and `GET /health` adds `version`, `commit` and `deployedAt`. `bun run deploy` tags each Worker Version with its commit (`WORKERS_CI_COMMIT_SHA` on Workers Builds, else `git rev-parse HEAD`, with `-dirty` for uncommitted changes), and a new `version_metadata` binding reads the tag back. There's no migration and no configuration change.
+
 ## 0.4.1 — 2026-11-28
 
 A fix to local tooling and the Docker image. The deployed Worker behaves the same, and there's no migration or configuration change.

@@ -1,8 +1,6 @@
-import pkg from '../../package.json';
+import { VERSION } from '../services/build-info';
 import { ROUTE_METADATA, OperationMeta } from './registry';
 import { routeKey, specRoutes, type RouteLike } from './routes';
-
-const VERSION = (pkg as { version?: string }).version || 'unknown';
 
 const TAGS = [
   { name: 'Storage', description: 'RemoteStorage document and folder access.' },
