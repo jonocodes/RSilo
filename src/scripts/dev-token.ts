@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { accountUsernameProblem, resolveAccountUsername } from '../config';
+import { loadDevVars } from '../dev-vars';
 import { generateToken, hashToken, parseScopes } from '../services/auth';
 import { createSqliteD1 } from '../services/db/sqlite';
 
@@ -7,6 +9,10 @@ import { createSqliteD1 } from '../services/db/sqlite';
 // oauth_tokens (ADR-0003). Creates the user and a per-user "dev-token" OAuth
 // client if they do not exist yet. Only the token is written to stdout; the
 // row holds its hash.
+//
+// The Instance serves one Account (ADR-0002) and storage refuses every other
+// username, so tokens are issued only for that Account: ACCOUNT_USERNAME from
+// the shell or .dev.vars, as the server reads it, defaulting like the server.
 
 const TOKEN_TTL_SECONDS = 86400 * 30;
 
@@ -18,12 +24,35 @@ if (args.includes('-h') || args.includes('--help')) {
   console.log('  (default)  insert into the offline DB used by `bun run dev:offline` (DB_PATH, default data/remotestorage.db)');
   console.log('  --d1       insert into the local D1 database used by `bun run dev` (wrangler d1 execute --local)');
   console.log('');
-  console.log('Example: bun run dev-token alice "documents:rw pictures:rw"');
+  console.log('  username   must be the Account the instance serves: ACCOUNT_USERNAME from the shell or .dev.vars,');
+  console.log('             default alice ("me" for --d1 without RSILO_DEV_MODE). Defaults to it, so it can be left out.');
+  console.log('  scopes     default "documents:rw pictures:rw"; *:rw covers all of storage');
+  console.log('');
+  console.log('Examples: bun run dev-token');
+  console.log('          bun run dev-token "*:rw"');
+  console.log('          bun run dev-token alice "documents:rw pictures:rw"');
   process.exit(0);
 }
 
 const useD1 = args.includes('--d1');
-const [username = 'alice', scopes = 'documents:rw pictures:rw'] = args.filter(arg => !arg.startsWith('--'));
+loadDevVars('.dev.vars');
+// The offline server always runs in dev mode; `wrangler dev` only when
+// .dev.vars says so.
+const account = resolveAccountUsername(useD1 ? process.env : { ...process.env, RSILO_DEV_MODE: 'true' });
+const accountProblem = accountUsernameProblem(account);
+if (accountProblem) {
+  console.error(`${accountProblem}.`);
+  process.exit(1);
+}
+
+const positional = args.filter(arg => !arg.startsWith('--'));
+// Usernames cannot contain ':', so a lone argument that does is the scopes.
+if (positional.length === 1 && positional[0].includes(':')) positional.unshift(account);
+const [username = account, scopes = 'documents:rw pictures:rw'] = positional;
+if (username !== account) {
+  console.error(`This instance serves only "${account}" (ACCOUNT_USERNAME); storage would refuse a token for "${username}".`);
+  process.exit(1);
+}
 if (!parseScopes(scopes)) {
   console.error(`Invalid scopes "${scopes}": use space-separated <module>:r or <module>:rw (*:rw for all of storage).`);
   process.exit(1);

@@ -89,6 +89,16 @@ export function publicBaseUrlProblem(value: string): string | null {
     : 'PUBLIC_BASE_URL must be an http(s) origin such as https://rsilo.example.workers.dev';
 }
 
+/**
+ * The Account username this env names, before validation: ACCOUNT_USERNAME, or
+ * the dev / production default when unset. dev-token reuses it so it issues
+ * tokens only for the Account the server serves.
+ */
+export function resolveAccountUsername(env: unknown): string {
+  return instanceEnv(env).ACCOUNT_USERNAME?.trim()
+    || (isLocalDevelopment(env) ? DEV_ACCOUNT_USERNAME : DEFAULT_ACCOUNT_USERNAME);
+}
+
 export const OWNER_EMAIL_NOT_SET = 'OWNER_EMAIL is not set';
 
 /**
@@ -101,8 +111,7 @@ export function getInstanceConfig(env: unknown, requestUrl: string): InstanceCon
   const bindings = instanceEnv(env);
   const problems: string[] = [];
 
-  const accountUsername = bindings.ACCOUNT_USERNAME?.trim()
-    || (isLocalDevelopment(env) ? DEV_ACCOUNT_USERNAME : DEFAULT_ACCOUNT_USERNAME);
+  const accountUsername = resolveAccountUsername(env);
   const usernameProblem = accountUsernameProblem(accountUsername);
   if (usernameProblem) problems.push(usernameProblem);
 

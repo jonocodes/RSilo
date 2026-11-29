@@ -6,26 +6,9 @@ import { mountDocs } from './routes/docs';
 import { rawRequestPath } from './protocol/item-path';
 import { LocalStorage } from './services/local-storage';
 import { createSqliteD1 } from './services/db/sqlite';
-import { readFileSync } from 'fs';
-import { DEV_ACCOUNT_USERNAME, DEV_OWNER_EMAIL, S3_VARS } from './config';
+import { loadDevVars } from './dev-vars';
+import { DEV_OWNER_EMAIL, S3_VARS, resolveAccountUsername } from './config';
 import type { HonoEnv } from './types';
-
-function loadDevVars(path: string) {
-  try {
-    const content = readFileSync(path, 'utf-8');
-    for (const line of content.split('\n')) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const eqIdx = trimmed.indexOf('=');
-      if (eqIdx === -1) continue;
-      const key = trimmed.slice(0, eqIdx).trim();
-      const value = trimmed.slice(eqIdx + 1).trim();
-      if (key && !(key in process.env)) {
-        process.env[key] = value;
-      }
-    }
-  } catch {}
-}
 
 loadDevVars('.dev.vars');
 
@@ -44,7 +27,7 @@ const LOOPBACK = LISTEN_HOST === 'localhost' || LISTEN_HOST === '::1' || /^127\.
 // not vet the Host header, so the request origin is not trusted here. Requests to
 // localhost are signed in as the dev identity (RSILO_DEV_EMAIL, default
 // OWNER_EMAIL), since there is no Cloudflare Access in front of this server.
-const ACCOUNT_USERNAME = process.env.ACCOUNT_USERNAME || DEV_ACCOUNT_USERNAME;
+const ACCOUNT_USERNAME = resolveAccountUsername({ ...process.env, RSILO_DEV_MODE: 'true' });
 const OWNER_EMAIL = process.env.OWNER_EMAIL || DEV_OWNER_EMAIL;
 const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || `http://localhost:${port}`;
 

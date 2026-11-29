@@ -2,6 +2,10 @@
 
 Notable changes to RSilo, newest first. Versions follow [semantic versioning](https://semver.org/); before 1.0 a minor version may change configuration or require a migration, and its entry says so.
 
+## Unreleased
+
+- `dev-token` issues tokens only for the Account the server serves ([#72](https://github.com/jonocodes/RSilo/issues/72)). It reads `ACCOUNT_USERNAME` from the shell or `.dev.vars` as the server does, defaults the username to it (rather than a hard-coded `alice`), and exits with an error naming the Account for any other username, instead of creating a user and a token that storage refuses with 403. A lone scopes argument is taken as the scopes: `bun run dev-token '*:rw'`.
+
 ## 0.4.0 — 2026-11-28
 
 RSilo now implements the current remoteStorage draft, 27, and Cloudflare Access can be set up without the dashboard. There's no migration and no configuration change: upgrade with `bun run deploy` (see [Upgrading an existing deployment](docs/self-hosting.md#upgrading-an-existing-deployment)).
