@@ -42,11 +42,11 @@ Offline documents are stored under `data/storage/` with percent-encoded file nam
 
 ```bash
 docker run -d --name rsilo -p 127.0.0.1:8787:8787 -v rsilo-data:/data ghcr.io/jonocodes/rsilo:main
-docker exec rsilo bun src/scripts/dev-token.ts alice '*:rw'   # prints a bearer token
+docker exec rsilo bun src/scripts/dev-token.ts '*:rw'   # prints a bearer token for the Account (alice)
 curl -H "Authorization: Bearer <token>" http://127.0.0.1:8787/storage/alice/
 ```
 
-The image listens on `0.0.0.0` inside the container (`LISTEN_HOST`), so the dev identity is off: `/account` and `/debug` have no identity source, and storage works with dev-token bearer tokens. Publish the port on `127.0.0.1` anyway. Data lives in the `/data` volume. Set `PUBLIC_BASE_URL` when the published port differs from 8787, so WebFinger and OAuth links point at the right place. `S3_*` settings work as for the offline server, as long as the endpoint is reachable from inside the container.
+The image listens on `0.0.0.0` inside the container (`LISTEN_HOST`), so the dev identity is off: `/account` and `/debug` have no identity source, and storage works with dev-token bearer tokens. dev-token issues tokens only for the container's Account (`ACCOUNT_USERNAME`, default `alice`) and refuses any other username, which storage would reject. Publish the port on `127.0.0.1` anyway. Data lives in the `/data` volume. Set `PUBLIC_BASE_URL` when the published port differs from 8787, so WebFinger and OAuth links point at the right place. `S3_*` settings work as for the offline server, as long as the endpoint is reachable from inside the container.
 
 ## Local development (wrangler dev)
 
@@ -89,6 +89,7 @@ CHROME_PATH=$(ls -d /nix/store/*-playwright-chromium/*/chrome | head -1) bun run
 src/
   index.ts            Worker entry (Hono app)
   server-offline.ts   Offline dev server (Bun + local directory/SQLite)
+  local-env.ts        .dev.vars loading and the offline Account, shared by the offline server and dev-token
   config.ts           per-Instance config (OWNER_EMAIL required; ACCOUNT_USERNAME, PUBLIC_BASE_URL, S3_* settings) and dev defaults
   types.ts            Worker bindings (AppEnv) and the StorageInterface every backend implements
   routes/             storage, webfinger, oauth (discovery, token, legacy consent redirect), account,
