@@ -91,8 +91,8 @@ export function publicBaseUrlProblem(value: string): string | null {
 
 /**
  * The Account username this env names, before validation: ACCOUNT_USERNAME, or
- * the dev / production default when unset. dev-token reuses it so it issues
- * tokens only for the Account the server serves.
+ * the dev / production default when unset. Local tooling (the offline server,
+ * dev-token) resolves the Account through it too, so all agree on one name.
  */
 export function resolveAccountUsername(env: unknown): string {
   return instanceEnv(env).ACCOUNT_USERNAME?.trim()

@@ -175,7 +175,7 @@ Access tokens are **opaque bearer tokens**: 256-bit random base64url strings, ea
 
 ### Dev tokens (testing only)
 
-`bun run dev-token` inserts an opaque token row (30-day expiry, stored as its hash) into a local database and prints the token. Tokens are issued only for the Account the server serves (`ACCOUNT_USERNAME`, read from the shell or `.dev.vars` as the server reads it; `alice` by default in dev mode), since storage refuses every other username: the username argument defaults to it and any other name is an error. It creates the Account row and a `dev-token:<username>` client if they do not exist yet. A lone scopes argument (`bun run dev-token '*:rw'`) is taken as the scopes for the Account.
+`bun run dev-token` inserts an opaque token row (30-day expiry, stored as its hash) into a local database and prints the token. Tokens are issued only for the Account the server serves, since storage refuses every other username. dev-token reads `ACCOUNT_USERNAME` as its target server does: from the shell or `.dev.vars` for the offline server (default `alice`), and with `--d1` from `wrangler.toml` `[vars]` or `.dev.vars`, never the shell, as `wrangler dev` does (default `alice` when they set `RSILO_DEV_MODE=true`, else `me`). The username argument defaults to the Account and any other name is an error. It creates the Account row and a `dev-token:<username>` client if they do not exist yet. A lone scopes argument (`bun run dev-token '*:rw'`) is taken as the scopes for the Account.
 
 ```bash
 # Offline DB used by `bun run dev:offline` (DB_PATH, default data/remotestorage.db)

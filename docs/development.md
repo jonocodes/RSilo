@@ -89,6 +89,7 @@ CHROME_PATH=$(ls -d /nix/store/*-playwright-chromium/*/chrome | head -1) bun run
 src/
   index.ts            Worker entry (Hono app)
   server-offline.ts   Offline dev server (Bun + local directory/SQLite)
+  local-env.ts        .dev.vars loading and the offline Account, shared by the offline server and dev-token
   config.ts           per-Instance config (OWNER_EMAIL required; ACCOUNT_USERNAME, PUBLIC_BASE_URL, S3_* settings) and dev defaults
   types.ts            Worker bindings (AppEnv) and the StorageInterface every backend implements
   routes/             storage, webfinger, oauth (discovery, token, legacy consent redirect), account,
