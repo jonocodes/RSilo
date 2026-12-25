@@ -10,7 +10,7 @@
 # Publish the port on 127.0.0.1 all the same.
 
 # Pinned by digest so a rebuild gets the same base; Dependabot bumps both.
-FROM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
 
 # Our own OCI labels, or the image inherits bun's: GHCR links the package to the
 # repo named in image.source. CI adds revision, version and created per build.
